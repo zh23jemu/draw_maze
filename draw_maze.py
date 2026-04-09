@@ -1,11 +1,11 @@
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import os
 import math
+import random
 from collections import deque
 
 # ========== 配置参数 ==========
 CELL_SIZE = 100           # 每个格子像素大小
-W, H = 50, 60             # 列数, 行数
 OUTPUT_DIR = "maze_output"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
@@ -79,10 +79,9 @@ R#R#R#R#R#R#R#R#R#R#R#R#R#R#R#R#R#R#R#R#R#R#R#R#R#R#R#R#R.
 
 # 解析网格为二维列表
 lines = [line.strip() for line in GRID_STR.strip().split('\n') if line.strip()]
-grid = [list(line.ljust(W, '#'))[:W] for line in lines]  # 确保每行长度50
-# 如果有行数不足60，补齐
-while len(grid) < H:
-    grid.append(['#'] * W)
+W = max(len(line) for line in lines)
+H = len(lines)
+grid = [list(line.ljust(W, '#')) for line in lines]
 
 # 定义图标映射（字符 -> (名称, 颜色, 绘制函数)）
 # 为了简化，我们先定义颜色和文字，图标形状用简单几何+纹理模拟，实际可替换为预制图片
@@ -110,8 +109,7 @@ DANGER_COLORS = {
 
 def draw_crack(draw, x, y, size, color):
     """绘制地震裂缝（简单的折线）"""
-    import random
-    random.seed((x, y))  # 固定随机种子使裂缝一致
+    random.seed(f"{x},{y}")  # 固定随机种子使裂缝一致
     points = []
     cx, cy = x + size//2, y + size//2
     for i in range(3):
@@ -274,8 +272,8 @@ if start_cell and end_cells:
     # 绘制学生版（无路径高亮）
     student_img = create_maze(highlight_path=False)
     student_img.save(os.path.join(OUTPUT_DIR, "maze_student.png"), dpi=(600,600))
-    # 绘制教师版（有路径高亮）
-    teacher_img = create_maze(highlight_path=True, path_coords=path)
+    # 绘制教师版（有路径高亮；若无路径则仅生成底图）
+    teacher_img = create_maze(highlight_path=bool(path), path_coords=path)
     teacher_img.save(os.path.join(OUTPUT_DIR, "maze_teacher.png"), dpi=(600,600))
     print(f"图片已保存至 {OUTPUT_DIR} 文件夹")
 else:
